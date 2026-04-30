@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xml-generation-service
+  namespace: xml-pipeline
+  labels:
+    app: xml-generation-service
+    tier: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: xml-generation-service
+  template:
+    metadata:
+      labels:
+        app: xml-generation-service
+    spec:
+      containers:
+        - name: xml-generation-service
+          image: pipeline/xml-generation-service:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: xml-generation-config
+            - secretRef:
+                name: pipeline-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 45
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: xml-generation-service
+  namespace: xml-pipeline
+spec:
+  selector:
+    app: xml-generation-service
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: xml-generation-config
+  namespace: xml-pipeline
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  AWS_S3_BUCKET: "xml-storage-bucket"
+  AWS_REGION: "us-east-1"
+  KAFKA_TOPIC_XML_GENERATED: "xml-generated"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: xml-generation-hpa
+  namespace: xml-pipeline
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: xml-generation-service
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

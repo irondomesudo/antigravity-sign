@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: validation-config
+  namespace: xml-pipeline
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"
+  SPRING_REDIS_HOST: "redis"
+  SPRING_REDIS_PORT: "6379"
+  ID_GENERATION_SERVICE_URL: "http://id-generation-service:8080"
+  XML_GENERATION_SERVICE_URL: "http://xml-generation-service:8080"
+  LOGGING_LEVEL_COM_PIPELINE: "INFO"

@@ -1,0 +1,304 @@
+// ============================================================
+// XML Pipeline — Jenkins CI/CD Pipeline
+// ============================================================
+// Stages: Checkout → Build → Unit Tests → Integration Tests →
+//         SonarQube → Docker Build → Push → Deploy → Load Test
+// ============================================================
+
+pipeline {
+    agent any
+
+    environment {
+        // Version strategy: {semver}-{git-short-sha}
+        GIT_SHA       = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+        VERSION       = "${env.BUILD_NUMBER}-${GIT_SHA}"
+        REGISTRY      = 'registry.example.com/pipeline'
+        SONAR_HOST    = 'http://sonarqube:9000'
+        K8S_NAMESPACE = 'xml-pipeline'
+    }
+
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        // ---- Stage 1: Checkout ----
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    echo "Building commit: ${GIT_SHA}"
+                    echo "Branch: ${env.BRANCH_NAME}"
+                    // Extract Jira ticket from branch name
+                    def matcher = (env.BRANCH_NAME =~ /PROJ-(\d+)/)
+                    if (matcher.find()) {
+                        env.JIRA_TICKET = "PROJ-${matcher.group(1)}"
+                        echo "Jira Ticket: ${env.JIRA_TICKET}"
+                    }
+                }
+            }
+        }
+
+        // ---- Stage 2: Build ----
+        stage('Build') {
+            parallel {
+                stage('Validation Service') {
+                    steps {
+                        dir('services/validation-service') {
+                            sh 'mvn clean package -DskipTests -B'
+                        }
+                    }
+                }
+                stage('ID Generation Service') {
+                    steps {
+                        dir('services/id-generation-service') {
+                            sh 'mvn clean package -DskipTests -B'
+                        }
+                    }
+                }
+                stage('XML Generation Service') {
+                    steps {
+                        dir('services/xml-generation-service') {
+                            sh 'mvn clean package -DskipTests -B'
+                        }
+                    }
+                }
+                stage('Kafka Consumer Service') {
+                    steps {
+                        dir('services/kafka-consumer-service') {
+                            sh 'mvn clean package -DskipTests -B'
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Stage 3: Unit Tests ----
+        stage('Unit Tests') {
+            parallel {
+                stage('Validation Tests') {
+                    steps {
+                        dir('services/validation-service') {
+                            sh 'mvn test -B'
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'services/validation-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('ID Gen Tests') {
+                    steps {
+                        dir('services/id-generation-service') {
+                            sh 'mvn test -B'
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'services/id-generation-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('XML Gen Tests') {
+                    steps {
+                        dir('services/xml-generation-service') {
+                            sh 'mvn test -B'
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'services/xml-generation-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Consumer Tests') {
+                    steps {
+                        dir('services/kafka-consumer-service') {
+                            sh 'mvn test -B'
+                        }
+                    }
+                    post {
+                        always {
+                            junit 'services/kafka-consumer-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Stage 4: Integration Tests ----
+        stage('Integration Tests') {
+            steps {
+                sh '''
+                    cd services/validation-service
+                    mvn verify -P integration -B \
+                        -Dspring.redis.host=localhost \
+                        -Dspring.datasource.url=jdbc:tc:mysql:8.0:///xml_pipeline
+                '''
+            }
+            post {
+                always {
+                    junit '**/target/failsafe-reports/*.xml'
+                }
+            }
+        }
+
+        // ---- Stage 5: SonarQube Analysis ----
+        stage('SonarQube Scan') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    sh '''
+                        mvn sonar:sonar \
+                            -Dsonar.host.url=${SONAR_HOST} \
+                            -Dsonar.projectKey=xml-pipeline \
+                            -Dsonar.projectName="XML Pipeline" \
+                            -Dsonar.qualitygate.wait=true
+                    '''
+                }
+            }
+        }
+
+        // ---- Stage 6: Docker Build ----
+        stage('Docker Build') {
+            parallel {
+                stage('Build Validation Image') {
+                    steps {
+                        sh """
+                            docker build \
+                                -f infra/docker/Dockerfile.validation \
+                                -t ${REGISTRY}/validation-service:${VERSION} \
+                                -t ${REGISTRY}/validation-service:latest \
+                                services/validation-service
+                        """
+                    }
+                }
+                stage('Build ID Gen Image') {
+                    steps {
+                        sh """
+                            docker build \
+                                -f infra/docker/Dockerfile.idgen \
+                                -t ${REGISTRY}/id-generation-service:${VERSION} \
+                                -t ${REGISTRY}/id-generation-service:latest \
+                                services/id-generation-service
+                        """
+                    }
+                }
+                stage('Build XML Gen Image') {
+                    steps {
+                        sh """
+                            docker build \
+                                -f infra/docker/Dockerfile.xmlgen \
+                                -t ${REGISTRY}/xml-generation-service:${VERSION} \
+                                -t ${REGISTRY}/xml-generation-service:latest \
+                                services/xml-generation-service
+                        """
+                    }
+                }
+                stage('Build Consumer Image') {
+                    steps {
+                        sh """
+                            docker build \
+                                -f infra/docker/Dockerfile.consumer \
+                                -t ${REGISTRY}/kafka-consumer-service:${VERSION} \
+                                -t ${REGISTRY}/kafka-consumer-service:latest \
+                                services/kafka-consumer-service
+                        """
+                    }
+                }
+            }
+        }
+
+        // ---- Stage 7: Push to Artifact Registry ----
+        stage('Push Artifacts') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-registry',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh """
+                        echo "\$DOCKER_PASS" | docker login ${REGISTRY} -u "\$DOCKER_USER" --password-stdin
+                        docker push ${REGISTRY}/validation-service:${VERSION}
+                        docker push ${REGISTRY}/validation-service:latest
+                        docker push ${REGISTRY}/id-generation-service:${VERSION}
+                        docker push ${REGISTRY}/id-generation-service:latest
+                        docker push ${REGISTRY}/xml-generation-service:${VERSION}
+                        docker push ${REGISTRY}/xml-generation-service:latest
+                        docker push ${REGISTRY}/kafka-consumer-service:${VERSION}
+                        docker push ${REGISTRY}/kafka-consumer-service:latest
+                    """
+                }
+            }
+        }
+
+        // ---- Stage 8: Deploy to Kubernetes ----
+        stage('Deploy to Staging') {
+            steps {
+                sh """
+                    kubectl set image deployment/validation-service \
+                        validation-service=${REGISTRY}/validation-service:${VERSION} \
+                        -n ${K8S_NAMESPACE}
+                    kubectl set image deployment/id-generation-service \
+                        id-generation-service=${REGISTRY}/id-generation-service:${VERSION} \
+                        -n ${K8S_NAMESPACE}
+                    kubectl set image deployment/xml-generation-service \
+                        xml-generation-service=${REGISTRY}/xml-generation-service:${VERSION} \
+                        -n ${K8S_NAMESPACE}
+                    kubectl set image deployment/kafka-consumer-service \
+                        kafka-consumer-service=${REGISTRY}/kafka-consumer-service:${VERSION} \
+                        -n ${K8S_NAMESPACE}
+                    kubectl rollout status deployment/validation-service -n ${K8S_NAMESPACE} --timeout=120s
+                """
+            }
+        }
+
+        // ---- Stage 8b: Production Approval ----
+        stage('Approve Production') {
+            when {
+                branch 'release/*'
+            }
+            steps {
+                input message: 'Deploy to production?', submitter: 'tech-lead,devops'
+            }
+        }
+
+        // ---- Stage 9: Load Test ----
+        stage('Load Test') {
+            steps {
+                sh '''
+                    k6 run tests/load/k6-load-test.js \
+                        --env API_URL=http://api-gateway.xml-pipeline.svc.cluster.local \
+                        --out json=k6-results.json
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'k6-results.json', allowEmptyArchive: true
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (env.JIRA_TICKET) {
+                    echo "Transitioning ${env.JIRA_TICKET} to 'In Review'"
+                    // jiraTransitionIssue idOrKey: env.JIRA_TICKET, input: [transition: [id: '31']]
+                }
+            }
+            slackSend(channel: '#deployments',
+                      message: "✅ Pipeline ${env.JOB_NAME} #${env.BUILD_NUMBER} SUCCESS\nVersion: ${VERSION}")
+        }
+        failure {
+            slackSend(channel: '#deployments',
+                      message: "❌ Pipeline ${env.JOB_NAME} #${env.BUILD_NUMBER} FAILED\nBranch: ${env.BRANCH_NAME}")
+        }
+        always {
+            cleanWs()
+        }
+    }
+}

@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: id-generation-service
+
+# Snowflake config
+snowflake:
+  datacenter-id: ${SNOWFLAKE_DATACENTER_ID:1}
+  machine-id: ${SNOWFLAKE_MACHINE_ID:1}
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.pipeline: DEBUG

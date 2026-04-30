@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: validation-service
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      timeout: 5000ms
+
+# Service URLs
+id-generation:
+  service:
+    url: ${ID_GENERATION_SERVICE_URL:http://localhost:8082}
+
+xml-generation:
+  service:
+    url: ${XML_GENERATION_SERVICE_URL:http://localhost:8083}
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+# Server
+server:
+  port: 8080
+
+# Logging
+logging:
+  level:
+    com.pipeline: DEBUG
+    org.springframework.data.redis: INFO

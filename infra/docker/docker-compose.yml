@@ -1,0 +1,180 @@
+version: '3.9'
+
+# ============================================================
+# XML Pipeline — Docker Compose (Local Development)
+# ============================================================
+# Services: MySQL, Redis, Kafka (KRaft), Zookeeper,
+#           Validation, ID Gen, XML Gen, Consumer
+# ============================================================
+
+services:
+  # ---- Infrastructure ----
+
+  mysql:
+    image: mysql:8.0
+    container_name: pipeline-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: xml_pipeline
+      MYSQL_USER: pipeline_user
+      MYSQL_PASSWORD: pipeline_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pipeline-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: pipeline-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - redis_data:/data
+    networks:
+      - pipeline-net
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: pipeline-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - zk_data:/var/lib/zookeeper/data
+      - zk_logs:/var/lib/zookeeper/log
+    networks:
+      - pipeline-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: pipeline-kafka
+    depends_on:
+      zookeeper:
+        condition: service_started
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_NUM_PARTITIONS: 10
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 168
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - pipeline-net
+
+  # ---- Microservices ----
+
+  validation-service:
+    build:
+      context: ../../services/validation-service
+      dockerfile: ../../infra/docker/Dockerfile.validation
+    container_name: pipeline-validation
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      ID_GENERATION_SERVICE_URL: http://id-generation-service:8080
+      XML_GENERATION_SERVICE_URL: http://xml-generation-service:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - pipeline-net
+
+  id-generation-service:
+    build:
+      context: ../../services/id-generation-service
+      dockerfile: ../../infra/docker/Dockerfile.idgen
+    container_name: pipeline-idgen
+    ports:
+      - "8082:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SNOWFLAKE_DATACENTER_ID: 1
+      SNOWFLAKE_MACHINE_ID: 1
+    networks:
+      - pipeline-net
+
+  xml-generation-service:
+    build:
+      context: ../../services/xml-generation-service
+      dockerfile: ../../infra/docker/Dockerfile.xmlgen
+    container_name: pipeline-xmlgen
+    ports:
+      - "8083:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      AWS_S3_BUCKET: xml-storage-bucket
+      AWS_S3_ENDPOINT: http://localstack:4566
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - pipeline-net
+
+  kafka-consumer-service:
+    build:
+      context: ../../services/kafka-consumer-service
+      dockerfile: ../../infra/docker/Dockerfile.consumer
+    container_name: pipeline-consumer
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/xml_pipeline
+      SPRING_DATASOURCE_USERNAME: pipeline_user
+      SPRING_DATASOURCE_PASSWORD: pipeline_pass
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - pipeline-net
+
+volumes:
+  mysql_data:
+  redis_data:
+  kafka_data:
+  zk_data:
+  zk_logs:
+
+networks:
+  pipeline-net:
+    driver: bridge

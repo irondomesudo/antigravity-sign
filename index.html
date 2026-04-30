@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XML Pipeline — MNC-Grade System Architecture</title>
+    <meta name="description" content="Interactive architecture dashboard for MNC-grade XML processing pipeline with microservices, Kafka, Kubernetes, and CI/CD.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <!-- Ambient Background -->
+    <div class="ambient-bg">
+        <div class="ambient-orb ambient-orb--1"></div>
+        <div class="ambient-orb ambient-orb--2"></div>
+        <div class="ambient-orb ambient-orb--3"></div>
+    </div>
+
+    <!-- Floating Navigation -->
+    <nav class="nav" id="nav">
+        <div class="nav__logo">
+            <span class="nav__logo-icon">◆</span>
+            <span class="nav__logo-text">XML Pipeline</span>
+        </div>
+        <ul class="nav__links">
+            <li><a href="#overview" class="nav__link active" data-section="overview">Overview</a></li>
+            <li><a href="#architecture" class="nav__link" data-section="architecture">Architecture</a></li>
+            <li><a href="#services" class="nav__link" data-section="services">Services</a></li>
+            <li><a href="#databases" class="nav__link" data-section="databases">Databases</a></li>
+            <li><a href="#api" class="nav__link" data-section="api">API</a></li>
+            <li><a href="#pipeline" class="nav__link" data-section="pipeline">CI/CD</a></li>
+            <li><a href="#capacity" class="nav__link" data-section="capacity">Capacity</a></li>
+            <li><a href="#workflow" class="nav__link" data-section="workflow">Workflow</a></li>
+            <li><a href="#tools" class="nav__link" data-section="tools">Tooling</a></li>
+        </ul>
+        <div class="nav__indicator"></div>
+    </nav>
+
+    <main class="main">
+        <!-- ==================== HERO / OVERVIEW ==================== -->
+        <section class="section section--hero" id="overview">
+            <div class="hero">
+                <div class="hero__badge">MNC-Grade System Design</div>
+                <h1 class="hero__title">
+                    <span class="hero__title-line">XML Processing</span>
+                    <span class="hero__title-line hero__title-line--gradient">Pipeline Architecture</span>
+                </h1>
+                <p class="hero__subtitle">
+                    A distributed, event-driven microservices system for high-throughput XML generation, 
+                    validation, and processing — designed for 99.9% uptime and 1000 req/sec peak load.
+                </p>
+                <div class="hero__stats">
+                    <div class="stat-card">
+                        <div class="stat-card__value" data-counter="1000">0</div>
+                        <div class="stat-card__label">Requests/sec</div>
+                        <div class="stat-card__sublabel">Peak throughput</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__value" data-counter="99.9" data-suffix="%">0</div>
+                        <div class="stat-card__label">Uptime SLA</div>
+                        <div class="stat-card__sublabel">High availability</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__value" data-counter="200" data-prefix="<" data-suffix="ms">0</div>
+                        <div class="stat-card__label">p99 Latency</div>
+                        <div class="stat-card__sublabel">Validation service</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__value" data-counter="4">0</div>
+                        <div class="stat-card__label">Microservices</div>
+                        <div class="stat-card__sublabel">Horizontally scalable</div>
+                    </div>
+                </div>
+                <div class="hero__tags">
+                    <span class="tag tag--primary">Spring Boot 3</span>
+                    <span class="tag tag--primary">Apache Kafka</span>
+                    <span class="tag tag--primary">Redis</span>
+                    <span class="tag tag--primary">MySQL</span>
+                    <span class="tag tag--secondary">Kubernetes</span>
+                    <span class="tag tag--secondary">Jenkins CI/CD</span>
+                    <span class="tag tag--secondary">React</span>
+                    <span class="tag tag--secondary">Docker</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ARCHITECTURE FLOW ==================== -->
+        <section class="section" id="architecture">
+            <div class="section__header">
+                <span class="section__number">01</span>
+                <h2 class="section__title">System Architecture</h2>
+                <p class="section__desc">End-to-end request flow through the distributed pipeline</p>
+            </div>
+
+            <div class="arch-flow">
+                <div class="arch-flow__canvas" id="archCanvas">
+                    <!-- Flow nodes -->
+                    <div class="flow-node flow-node--client" data-step="1" id="node-react">
+                        <div class="flow-node__icon">⚛️</div>
+                        <div class="flow-node__label">React Frontend</div>
+                        <div class="flow-node__detail">POST /api/v1/submit</div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="1"></div>
+
+                    <div class="flow-node flow-node--gateway" data-step="2" id="node-gateway">
+                        <div class="flow-node__icon">🛡️</div>
+                        <div class="flow-node__label">API Gateway</div>
+                        <div class="flow-node__detail">Kong / Spring Cloud Gateway</div>
+                        <div class="flow-node__badges">
+                            <span class="flow-badge">JWT Auth</span>
+                            <span class="flow-badge">Rate Limit</span>
+                            <span class="flow-badge">Routing</span>
+                        </div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="2"></div>
+
+                    <div class="flow-node flow-node--service" data-step="3" id="node-validation">
+                        <div class="flow-node__icon">✅</div>
+                        <div class="flow-node__label">Validation Service</div>
+                        <div class="flow-node__detail">Schema + Dedup check</div>
+                        <div class="flow-node__side-connection">
+                            <div class="flow-connector flow-connector--horizontal"></div>
+                            <div class="flow-node flow-node--cache" id="node-redis">
+                                <div class="flow-node__icon">⚡</div>
+                                <div class="flow-node__label">Redis</div>
+                                <div class="flow-node__detail">SETNX dedup</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="3"></div>
+
+                    <div class="flow-node flow-node--service" data-step="4" id="node-idgen">
+                        <div class="flow-node__icon">🔑</div>
+                        <div class="flow-node__label">ID Generation</div>
+                        <div class="flow-node__detail">Snowflake Algorithm</div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="4"></div>
+
+                    <div class="flow-node flow-node--service" data-step="5" id="node-xmlgen">
+                        <div class="flow-node__icon">📄</div>
+                        <div class="flow-node__label">XML Generation</div>
+                        <div class="flow-node__detail">JAXB Marshalling</div>
+                        <div class="flow-node__side-connection flow-node__side-connection--right">
+                            <div class="flow-connector flow-connector--horizontal"></div>
+                            <div class="flow-node flow-node--storage" id="node-s3">
+                                <div class="flow-node__icon">☁️</div>
+                                <div class="flow-node__label">S3</div>
+                                <div class="flow-node__detail">XML files</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="5"></div>
+
+                    <div class="flow-node flow-node--broker" data-step="6" id="node-kafka">
+                        <div class="flow-node__icon">📨</div>
+                        <div class="flow-node__label">Kafka</div>
+                        <div class="flow-node__detail">Topic: xml-generated</div>
+                        <div class="flow-node__badges">
+                            <span class="flow-badge">10 Partitions</span>
+                            <span class="flow-badge">3x Replication</span>
+                        </div>
+                    </div>
+                    <div class="flow-connector flow-connector--vertical" data-step="6"></div>
+
+                    <div class="flow-node flow-node--service" data-step="7" id="node-consumer">
+                        <div class="flow-node__icon">📥</div>
+                        <div class="flow-node__label">Kafka Consumer</div>
+                        <div class="flow-node__detail">@KafkaListener</div>
+                        <div class="flow-node__side-connection flow-node__side-connection--right">
+                            <div class="flow-connector flow-connector--horizontal"></div>
+                            <div class="flow-node flow-node--database" id="node-mysql">
+                                <div class="flow-node__icon">🗃️</div>
+                                <div class="flow-node__label">MySQL</div>
+                                <div class="flow-node__detail">Persist metadata</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flow Step Descriptions -->
+                <div class="arch-flow__steps">
+                    <div class="flow-step active" data-step="1">
+                        <div class="flow-step__num">1</div>
+                        <div class="flow-step__text">React sends <code>POST /api/v1/submit</code> to API Gateway</div>
+                    </div>
+                    <div class="flow-step" data-step="2">
+                        <div class="flow-step__num">2</div>
+                        <div class="flow-step__text">Gateway authenticates (JWT), rate-limits, and routes to Validation Service</div>
+                    </div>
+                    <div class="flow-step" data-step="3">
+                        <div class="flow-step__num">3</div>
+                        <div class="flow-step__text">Validation Service checks Redis — if dedup key exists, returns <code>409 Conflict</code></div>
+                    </div>
+                    <div class="flow-step" data-step="4">
+                        <div class="flow-step__num">4</div>
+                        <div class="flow-step__text">Calls ID Generation Service → gets Snowflake unique ID</div>
+                    </div>
+                    <div class="flow-step" data-step="5">
+                        <div class="flow-step__num">5</div>
+                        <div class="flow-step__text">XML Generation Service marshals payload → saves to S3 → publishes to Kafka</div>
+                    </div>
+                    <div class="flow-step" data-step="6">
+                        <div class="flow-step__num">6</div>
+                        <div class="flow-step__text">Event published to <code>xml-generated</code> topic with 10 partitions × 3 replicas</div>
+                    </div>
+                    <div class="flow-step" data-step="7">
+                        <div class="flow-step__num">7</div>
+                        <div class="flow-step__text">Kafka Consumer picks up event → persists metadata to MySQL → updates Redis status</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SERVICES ==================== -->
+        <section class="section" id="services">
+            <div class="section__header">
+                <span class="section__number">02</span>
+                <h2 class="section__title">Microservices</h2>
+                <p class="section__desc">Four independently deployable, horizontally scalable services</p>
+            </div>
+
+            <div class="services-grid">
+                <!-- Validation Service -->
+                <div class="service-card" id="svc-validation">
+                    <div class="service-card__header">
+                        <div class="service-card__icon">✅</div>
+                        <div class="service-card__title">Validation Service</div>
+                        <div class="service-card__status">
+                            <span class="status-dot status-dot--green"></span> Active
+                        </div>
+                    </div>
+                    <div class="service-card__body">
+                        <p class="service-card__desc">Validates input schema via JSR-380, performs Redis-based dedup checks using atomic SETNX, and orchestrates ID generation.</p>
+                        <div class="service-card__tech">
+                            <span class="tech-tag">Spring Boot 3</span>
+                            <span class="tech-tag">Redis</span>
+                            <span class="tech-tag">SHA-256</span>
+                            <span class="tech-tag">JSR-380</span>
+                        </div>
+                        <div class="service-card__endpoints">
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--post">POST</span>
+                                <span class="endpoint__path">/api/v1/validate</span>
+                            </div>
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--get">GET</span>
+                                <span class="endpoint__path">/api/v1/validate/{id}/status</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="service-card__footer">
+                        <button class="btn-expand" data-target="validation-code">View Core Logic</button>
+                    </div>
+                    <div class="service-card__code" id="validation-code">
+                        <pre><code class="language-java">@Service
+public class ValidationService {
+    private final RedisTemplate&lt;String, String&gt; redisTemplate;
+    
+    public ValidationResult validate(ValidationRequest req) {
+        String hash = computeHash(req.getPayload());
+        String redisKey = "dedup:" + hash;
+        
+        // Atomic dedup check — SETNX
+        Boolean isNew = redisTemplate.opsForValue()
+            .setIfAbsent(redisKey, "PROCESSING", 
+                         Duration.ofHours(24));
+        
+        if (Boolean.FALSE.equals(isNew)) {
+            throw new DuplicateRequestException(hash);
+        }
+        
+        Long id = idClient.generateId(req.getServiceTag());
+        return new ValidationResult(id, hash, VALID);
+    }
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- ID Generation Service -->
+                <div class="service-card" id="svc-idgen">
+                    <div class="service-card__header">
+                        <div class="service-card__icon">🔑</div>
+                        <div class="service-card__title">ID Generation Service</div>
+                        <div class="service-card__status">
+                            <span class="status-dot status-dot--green"></span> Active
+                        </div>
+                    </div>
+                    <div class="service-card__body">
+                        <p class="service-card__desc">Generates unique, time-ordered 64-bit IDs using the Snowflake algorithm. Stateless and horizontally scalable with datacenter + machine encoding.</p>
+                        <div class="service-card__tech">
+                            <span class="tech-tag">Snowflake</span>
+                            <span class="tech-tag">Stateless</span>
+                            <span class="tech-tag">64-bit IDs</span>
+                        </div>
+                        <div class="service-card__endpoints">
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--post">POST</span>
+                                <span class="endpoint__path">/api/v1/ids/generate</span>
+                            </div>
+                        </div>
+                        <div class="service-card__bitfield">
+                            <div class="bitfield">
+                                <div class="bitfield__segment bitfield__segment--timestamp" style="flex:41">
+                                    <div class="bitfield__label">Timestamp</div>
+                                    <div class="bitfield__bits">41 bits</div>
+                                </div>
+                                <div class="bitfield__segment bitfield__segment--dc" style="flex:5">
+                                    <div class="bitfield__label">DC</div>
+                                    <div class="bitfield__bits">5</div>
+                                </div>
+                                <div class="bitfield__segment bitfield__segment--machine" style="flex:5">
+                                    <div class="bitfield__label">Machine</div>
+                                    <div class="bitfield__bits">5</div>
+                                </div>
+                                <div class="bitfield__segment bitfield__segment--seq" style="flex:12">
+                                    <div class="bitfield__label">Sequence</div>
+                                    <div class="bitfield__bits">12 bits</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="service-card__footer">
+                        <button class="btn-expand" data-target="idgen-code">View Core Logic</button>
+                    </div>
+                    <div class="service-card__code" id="idgen-code">
+                        <pre><code class="language-java">@Component
+public class SnowflakeIdGenerator {
+    private static final long EPOCH = 1609459200000L;
+    private static final long SEQUENCE_BITS = 12L;
+    
+    public synchronized long nextId() {
+        long timestamp = System.currentTimeMillis();
+        if (timestamp == lastTimestamp) {
+            sequence = (sequence + 1) 
+                       &amp; ((1L &lt;&lt; SEQUENCE_BITS) - 1);
+            if (sequence == 0) 
+                timestamp = waitForNextMillis(lastTimestamp);
+        } else { sequence = 0L; }
+        lastTimestamp = timestamp;
+        return ((timestamp - EPOCH) &lt;&lt; 22)
+             | (datacenterId &lt;&lt; 17)
+             | (machineId &lt;&lt; 12)
+             | sequence;
+    }
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- XML Generation Service -->
+                <div class="service-card" id="svc-xmlgen">
+                    <div class="service-card__header">
+                        <div class="service-card__icon">📄</div>
+                        <div class="service-card__title">XML Generation Service</div>
+                        <div class="service-card__status">
+                            <span class="status-dot status-dot--green"></span> Active
+                        </div>
+                    </div>
+                    <div class="service-card__body">
+                        <p class="service-card__desc">Marshals validated payloads to XML via JAXB, uploads to S3 with versioned keys, and publishes events to Kafka for downstream processing.</p>
+                        <div class="service-card__tech">
+                            <span class="tech-tag">JAXB</span>
+                            <span class="tech-tag">AWS S3</span>
+                            <span class="tech-tag">Kafka Producer</span>
+                        </div>
+                        <div class="service-card__endpoints">
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--post">POST</span>
+                                <span class="endpoint__path">/api/v1/xml/generate</span>
+                            </div>
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--get">GET</span>
+                                <span class="endpoint__path">/api/v1/xml/{requestId}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="service-card__footer">
+                        <button class="btn-expand" data-target="xmlgen-code">View Core Logic</button>
+                    </div>
+                    <div class="service-card__code" id="xmlgen-code">
+                        <pre><code class="language-java">@Service
+public class XmlGenerationService {
+    public XmlGenerationResult generate(
+            Long requestId, ValidatedPayload payload) {
+        // JAXB marshal
+        StringWriter writer = new StringWriter();
+        marshaller.marshal(payload.toXmlModel(), writer);
+        
+        // Upload to S3
+        String s3Key = String.format("xml/%s/%d_v%d.xml",
+            LocalDate.now(), requestId, payload.getVersion());
+        s3Client.putObject(/*...*/);
+        
+        // Publish to Kafka
+        kafkaTemplate.send("xml-generated", 
+            String.valueOf(requestId), event);
+        return new XmlGenerationResult(s3Key, version);
+    }
+}</code></pre>
+                    </div>
+                </div>
+
+                <!-- Kafka Consumer Service -->
+                <div class="service-card" id="svc-consumer">
+                    <div class="service-card__header">
+                        <div class="service-card__icon">📥</div>
+                        <div class="service-card__title">Kafka Consumer Service</div>
+                        <div class="service-card__status">
+                            <span class="status-dot status-dot--blue"></span> Listening
+                        </div>
+                    </div>
+                    <div class="service-card__body">
+                        <p class="service-card__desc">Consumes from <code>xml-generated</code> topic with idempotency checks. Persists metadata to MySQL and updates processing status in Redis.</p>
+                        <div class="service-card__tech">
+                            <span class="tech-tag">@KafkaListener</span>
+                            <span class="tech-tag">MySQL JPA</span>
+                            <span class="tech-tag">Idempotent</span>
+                            <span class="tech-tag">5 Threads</span>
+                        </div>
+                        <div class="service-card__endpoints">
+                            <div class="endpoint">
+                                <span class="endpoint__method endpoint__method--kafka">KAFKA</span>
+                                <span class="endpoint__path">xml-generated (consumer group)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="service-card__footer">
+                        <button class="btn-expand" data-target="consumer-code">View Core Logic</button>
+                    </div>
+                    <div class="service-card__code" id="consumer-code">
+                        <pre><code class="language-java">@KafkaListener(
+    topics = "xml-generated",
+    groupId = "xml-consumer-group",
+    concurrency = "5")
+@Transactional
+public void consume(XmlGeneratedEvent event) {
+    // Idempotency check
+    String key = "consumed:" + event.getRequestId();
+    Boolean isNew = redisTemplate.opsForValue()
+        .setIfAbsent(key, "DONE", Duration.ofDays(7));
+    if (Boolean.FALSE.equals(isNew)) return;
+    
+    xmlMetadataRepository.save(metadata);
+    requestRepository.updateStatus(
+        event.getRequestId(), PROCESSED);
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== DATABASES ==================== -->
+        <section class="section" id="databases">
+            <div class="section__header">
+                <span class="section__number">03</span>
+                <h2 class="section__title">Data Layer</h2>
+                <p class="section__desc">Purpose-built storage for each data pattern</p>
+            </div>
+
+            <div class="db-grid">
+                <div class="db-card db-card--redis">
+                    <div class="db-card__icon">⚡</div>
+                    <div class="db-card__name">Redis</div>
+                    <div class="db-card__role">Cache & Dedup</div>
+                    <div class="db-card__details">
+                        <div class="db-detail">
+                            <span class="db-detail__label">Use Cases</span>
+                            <span class="db-detail__value">Dedup checks, session cache, status cache</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Why Redis?</span>
+                            <span class="db-detail__value">Sub-ms reads, TTL auto-expiry, atomic SETNX</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Memory</span>
+                            <span class="db-detail__value">~1 GB for 10M active dedup keys</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-card db-card--mysql">
+                    <div class="db-card__icon">🗃️</div>
+                    <div class="db-card__name">MySQL</div>
+                    <div class="db-card__role">Relational Store</div>
+                    <div class="db-card__details">
+                        <div class="db-detail">
+                            <span class="db-detail__label">Use Cases</span>
+                            <span class="db-detail__value">Request metadata, audit log, XML metadata</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Why MySQL?</span>
+                            <span class="db-detail__value">ACID compliance for transactional data</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Scale</span>
+                            <span class="db-detail__value">~50M rows/year, partitioned by date</span>
+                        </div>
+                    </div>
+
+                    <!-- Schema Tables -->
+                    <div class="db-schema">
+                        <div class="schema-table">
+                            <div class="schema-table__name">requests</div>
+                            <div class="schema-table__cols">
+                                <div class="schema-col"><span class="schema-col__key">PK</span> id <span class="schema-col__type">BIGINT</span></div>
+                                <div class="schema-col">input_hash <span class="schema-col__type">VARCHAR(64)</span></div>
+                                <div class="schema-col">status <span class="schema-col__type">ENUM</span></div>
+                                <div class="schema-col">created_at <span class="schema-col__type">DATETIME</span></div>
+                                <div class="schema-col">updated_at <span class="schema-col__type">DATETIME</span></div>
+                            </div>
+                        </div>
+                        <div class="schema-table">
+                            <div class="schema-table__name">xml_metadata</div>
+                            <div class="schema-table__cols">
+                                <div class="schema-col"><span class="schema-col__key">PK</span> id <span class="schema-col__type">BIGINT</span></div>
+                                <div class="schema-col"><span class="schema-col__key">FK</span> request_id <span class="schema-col__type">BIGINT</span></div>
+                                <div class="schema-col">s3_key <span class="schema-col__type">VARCHAR(512)</span></div>
+                                <div class="schema-col">version <span class="schema-col__type">INT</span></div>
+                                <div class="schema-col">generated_at <span class="schema-col__type">DATETIME</span></div>
+                            </div>
+                        </div>
+                        <div class="schema-table">
+                            <div class="schema-table__name">audit_log</div>
+                            <div class="schema-table__cols">
+                                <div class="schema-col"><span class="schema-col__key">PK</span> id <span class="schema-col__type">BIGINT</span></div>
+                                <div class="schema-col"><span class="schema-col__key">FK</span> request_id <span class="schema-col__type">BIGINT</span></div>
+                                <div class="schema-col">event_type <span class="schema-col__type">VARCHAR(50)</span></div>
+                                <div class="schema-col">service_name <span class="schema-col__type">VARCHAR(100)</span></div>
+                                <div class="schema-col">timestamp <span class="schema-col__type">DATETIME</span></div>
+                                <div class="schema-col">payload_snapshot <span class="schema-col__type">JSON</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-card db-card--s3">
+                    <div class="db-card__icon">☁️</div>
+                    <div class="db-card__name">Amazon S3</div>
+                    <div class="db-card__role">Object Storage</div>
+                    <div class="db-card__details">
+                        <div class="db-detail">
+                            <span class="db-detail__label">Use Cases</span>
+                            <span class="db-detail__value">XML file storage (blobs)</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Why S3?</span>
+                            <span class="db-detail__value">Infinitely scalable, cheap object storage</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Throughput</span>
+                            <span class="db-detail__value">~500 XML files/sec, prefix-partitioned</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-card db-card--kafka">
+                    <div class="db-card__icon">📨</div>
+                    <div class="db-card__name">Apache Kafka</div>
+                    <div class="db-card__role">Message Broker</div>
+                    <div class="db-card__details">
+                        <div class="db-detail">
+                            <span class="db-detail__label">Use Cases</span>
+                            <span class="db-detail__value">Async decoupling, event streaming</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Why Kafka?</span>
+                            <span class="db-detail__value">At-least-once delivery, replay, consumer groups</span>
+                        </div>
+                        <div class="db-detail">
+                            <span class="db-detail__label">Config</span>
+                            <span class="db-detail__value">10 partitions × 3 replicas</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== API EXPLORER ==================== -->
+        <section class="section" id="api">
+            <div class="section__header">
+                <span class="section__number">04</span>
+                <h2 class="section__title">API Explorer</h2>
+                <p class="section__desc">REST API contracts for all service endpoints</p>
+            </div>
+
+            <div class="api-explorer">
+                <!-- API Tabs -->
+                <div class="api-tabs">
+                    <button class="api-tab active" data-api="validation">Validation</button>
+                    <button class="api-tab" data-api="idgen">ID Generation</button>
+                    <button class="api-tab" data-api="xmlgen">XML Generation</button>
+                </div>
+
+                <!-- Validation API -->
+                <div class="api-panel active" id="api-validation">
+                    <div class="api-endpoint">
+                        <div class="api-endpoint__header">
+                            <span class="api-method api-method--post">POST</span>
+                            <span class="api-endpoint__path">/api/v1/validate</span>
+                            <span class="api-endpoint__desc">Validate and register a new request</span>
+                        </div>
+                        <div class="api-endpoint__body">
+                            <div class="api-code-split">
+                                <div class="api-code-block">
+                                    <div class="api-code-block__label">Request Body</div>
+                                    <pre><code>{
+  "inputHash": "a1b2c3d4e5f6...",
+  "payload": {
+    "name": "John Doe",
+    "transactionType": "PAYMENT",
+    "amount": 1500.00,
+    "currency": "USD"
+  }
+}</code></pre>
+                                </div>
+                                <div class="api-code-block api-code-block--response">
+                                    <div class="api-code-block__label">Response <span class="api-status api-status--200">200 OK</span></div>
+                                    <pre><code>{
+  "valid": true,
+  "requestId": 92834729374,
+  "hash": "a1b2c3d4e5f6...",
+  "status": "VALID"
+}</code></pre>
+                                </div>
+                            </div>
+                            <div class="api-error-cases">
+                                <div class="api-error">
+                                    <span class="api-status api-status--409">409</span>
+                                    <span>Duplicate request — hash already exists in Redis</span>
+                                </div>
+                                <div class="api-error">
+                                    <span class="api-status api-status--422">422</span>
+                                    <span>Validation failed — JSR-380 constraint violation</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="api-endpoint">
+                        <div class="api-endpoint__header">
+                            <span class="api-method api-method--get">GET</span>
+                            <span class="api-endpoint__path">/api/v1/validate/{requestId}/status</span>
+                            <span class="api-endpoint__desc">Check processing status of a request</span>
+                        </div>
+                        <div class="api-endpoint__body">
+                            <div class="api-code-block api-code-block--response">
+                                <div class="api-code-block__label">Response <span class="api-status api-status--200">200 OK</span></div>
+                                <pre><code>{
+  "requestId": 92834729374,
+  "status": "PROCESSED",
+  "updatedAt": "2026-04-29T15:30:00Z"
+}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ID Gen API -->
+                <div class="api-panel" id="api-idgen">
+                    <div class="api-endpoint">
+                        <div class="api-endpoint__header">
+                            <span class="api-method api-method--post">POST</span>
+                            <span class="api-endpoint__path">/api/v1/ids/generate</span>
+                            <span class="api-endpoint__desc">Generate a unique Snowflake ID</span>
+                        </div>
+                        <div class="api-endpoint__body">
+                            <div class="api-code-split">
+                                <div class="api-code-block">
+                                    <div class="api-code-block__label">Request Body</div>
+                                    <pre><code>{
+  "serviceTag": "validation-service"
+}</code></pre>
+                                </div>
+                                <div class="api-code-block api-code-block--response">
+                                    <div class="api-code-block__label">Response <span class="api-status api-status--200">200 OK</span></div>
+                                    <pre><code>{
+  "id": 92834729374,
+  "generatedAt": "2026-04-29T15:30:00Z",
+  "datacenterId": 1,
+  "machineId": 5
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- XML Gen API -->
+                <div class="api-panel" id="api-xmlgen">
+                    <div class="api-endpoint">
+                        <div class="api-endpoint__header">
+                            <span class="api-method api-method--post">POST</span>
+                            <span class="api-endpoint__path">/api/v1/xml/generate</span>
+                            <span class="api-endpoint__desc">Generate XML from validated payload</span>
+                        </div>
+                        <div class="api-endpoint__body">
+                            <div class="api-code-split">
+                                <div class="api-code-block">
+                                    <div class="api-code-block__label">Request Body</div>
+                                    <pre><code>{
+  "requestId": 92834729374,
+  "validatedPayload": {
+    "name": "John Doe",
+    "transactionType": "PAYMENT",
+    "amount": 1500.00,
+    "currency": "USD"
+  }
+}</code></pre>
+                                </div>
+                                <div class="api-code-block api-code-block--response">
+                                    <div class="api-code-block__label">Response <span class="api-status api-status--200">200 OK</span></div>
+                                    <pre><code>{
+  "s3Key": "xml/2026-04-29/92834729374_v1.xml",
+  "xmlVersion": 1,
+  "generatedAt": "2026-04-29T15:30:00Z"
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="api-endpoint">
+                        <div class="api-endpoint__header">
+                            <span class="api-method api-method--get">GET</span>
+                            <span class="api-endpoint__path">/api/v1/xml/{requestId}</span>
+                            <span class="api-endpoint__desc">Get pre-signed S3 URL for XML download</span>
+                        </div>
+                        <div class="api-endpoint__body">
+                            <div class="api-code-block api-code-block--response">
+                                <div class="api-code-block__label">Response <span class="api-status api-status--200">200 OK</span></div>
+                                <pre><code>{
+  "downloadUrl": "https://s3.amazonaws.com/xml-storage-bucket/...",
+  "expiresAt": "2026-04-29T16:30:00Z"
+}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CI/CD PIPELINE ==================== -->
+        <section class="section" id="pipeline">
+            <div class="section__header">
+                <span class="section__number">05</span>
+                <h2 class="section__title">CI/CD Pipeline</h2>
+                <p class="section__desc">Jenkins pipeline: from commit to production with automated quality gates</p>
+            </div>
+
+            <div class="pipeline">
+                <div class="pipeline__track">
+                    <div class="pipeline-stage" data-stage="checkout">
+                        <div class="pipeline-stage__icon">📥</div>
+                        <div class="pipeline-stage__name">Checkout</div>
+                        <div class="pipeline-stage__detail">git checkout feature branch</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="build">
+                        <div class="pipeline-stage__icon">🔨</div>
+                        <div class="pipeline-stage__name">Build</div>
+                        <div class="pipeline-stage__detail">mvn clean package -DskipTests</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="unit-test">
+                        <div class="pipeline-stage__icon">🧪</div>
+                        <div class="pipeline-stage__name">Unit Tests</div>
+                        <div class="pipeline-stage__detail">JUnit 5 + Mockito</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="integration">
+                        <div class="pipeline-stage__icon">🔗</div>
+                        <div class="pipeline-stage__name">Integration Tests</div>
+                        <div class="pipeline-stage__detail">Testcontainers</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="sonar">
+                        <div class="pipeline-stage__icon">🔍</div>
+                        <div class="pipeline-stage__name">SonarQube</div>
+                        <div class="pipeline-stage__detail">Static analysis</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="docker">
+                        <div class="pipeline-stage__icon">🐳</div>
+                        <div class="pipeline-stage__name">Docker Build</div>
+                        <div class="pipeline-stage__detail">Tag: git SHA</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="push">
+                        <div class="pipeline-stage__icon">📦</div>
+                        <div class="pipeline-stage__name">Push Artifacts</div>
+                        <div class="pipeline-stage__detail">Artifactory / Nexus</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage pipeline-stage--approval" data-stage="deploy">
+                        <div class="pipeline-stage__icon">🚀</div>
+                        <div class="pipeline-stage__name">Helm Deploy</div>
+                        <div class="pipeline-stage__detail">Manual gate → K8s</div>
+                        <div class="pipeline-stage__connector"></div>
+                    </div>
+                    <div class="pipeline-stage" data-stage="loadtest">
+                        <div class="pipeline-stage__icon">📊</div>
+                        <div class="pipeline-stage__name">Load Test</div>
+                        <div class="pipeline-stage__detail">k6 smoke test</div>
+                    </div>
+                </div>
+                <div class="pipeline__version-strategy">
+                    <div class="version-box">
+                        <div class="version-box__label">Artifact Versioning</div>
+                        <div class="version-box__value"><code>{semver}-{git-short-sha}</code></div>
+                        <div class="version-box__example">e.g. <code>validation-service:1.4.2-f3c9a1b</code></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CAPACITY ==================== -->
+        <section class="section" id="capacity">
+            <div class="section__header">
+                <span class="section__number">06</span>
+                <h2 class="section__title">Capacity Estimation</h2>
+                <p class="section__desc">Resource sizing for production workloads</p>
+            </div>
+
+            <div class="capacity-grid">
+                <div class="capacity-card">
+                    <div class="capacity-card__header">
+                        <span class="capacity-card__icon">🔴</span>
+                        <span class="capacity-card__name">Redis</span>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-bar__fill" data-width="10" style="--bar-color: #ef4444"></div>
+                        <div class="capacity-bar__label">~1 GB / 10M keys</div>
+                    </div>
+                    <div class="capacity-card__detail">10ms TTL lookups at 1000 req/sec peak</div>
+                </div>
+
+                <div class="capacity-card">
+                    <div class="capacity-card__header">
+                        <span class="capacity-card__icon">📨</span>
+                        <span class="capacity-card__name">Kafka</span>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-bar__fill" data-width="60" style="--bar-color: #f97316"></div>
+                        <div class="capacity-bar__label">10 partitions × 3 replicas</div>
+                    </div>
+                    <div class="capacity-card__detail">At-least-once delivery, consumer group scaling</div>
+                </div>
+
+                <div class="capacity-card">
+                    <div class="capacity-card__header">
+                        <span class="capacity-card__icon">🗃️</span>
+                        <span class="capacity-card__name">MySQL</span>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-bar__fill" data-width="80" style="--bar-color: #3b82f6"></div>
+                        <div class="capacity-bar__label">~50M rows/year</div>
+                    </div>
+                    <div class="capacity-card__detail">Date-range partitioning, ACID compliance</div>
+                </div>
+
+                <div class="capacity-card">
+                    <div class="capacity-card__header">
+                        <span class="capacity-card__icon">☁️</span>
+                        <span class="capacity-card__name">S3</span>
+                    </div>
+                    <div class="capacity-bar">
+                        <div class="capacity-bar__fill" data-width="90" style="--bar-color: #8b5cf6"></div>
+                        <div class="capacity-bar__label">~500 files/sec</div>
+                    </div>
+                    <div class="capacity-card__detail">Prefix-based partitioning, infinite scalability</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== AGILE WORKFLOW ==================== -->
+        <section class="section" id="workflow">
+            <div class="section__header">
+                <span class="section__number">07</span>
+                <h2 class="section__title">Team Workflow</h2>
+                <p class="section__desc">Agile + GitFlow + Jira integration</p>
+            </div>
+
+            <div class="workflow-grid">
+                <!-- Git Branching -->
+                <div class="workflow-card">
+                    <div class="workflow-card__title">🌿 Git Branching (GitFlow)</div>
+                    <div class="git-branches">
+                        <div class="git-branch git-branch--main">
+                            <span class="git-branch__name">main</span>
+                            <span class="git-branch__desc">Production only, protected</span>
+                        </div>
+                        <div class="git-branch git-branch--develop">
+                            <span class="git-branch__name">develop</span>
+                            <span class="git-branch__desc">Integration branch</span>
+                        </div>
+                        <div class="git-branch git-branch--feature">
+                            <span class="git-branch__name">feature/PROJ-{id}-{desc}</span>
+                            <span class="git-branch__desc">Per Jira ticket</span>
+                        </div>
+                        <div class="git-branch git-branch--release">
+                            <span class="git-branch__name">release/1.x.x</span>
+                            <span class="git-branch__desc">Release candidates</span>
+                        </div>
+                        <div class="git-branch git-branch--hotfix">
+                            <span class="git-branch__name">hotfix/PROJ-{id}</span>
+                            <span class="git-branch__desc">Prod fixes</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sprint Process -->
+                <div class="workflow-card">
+                    <div class="workflow-card__title">🏃 Sprint Process</div>
+                    <div class="sprint-board">
+                        <div class="sprint-col">
+                            <div class="sprint-col__header">Backlog</div>
+                            <div class="sprint-ticket">PROJ-156<br><small>Rewrite XML schema v2</small></div>
+                        </div>
+                        <div class="sprint-col">
+                            <div class="sprint-col__header">In Progress</div>
+                            <div class="sprint-ticket sprint-ticket--active">PROJ-123<br><small>Redis dedup check</small></div>
+                        </div>
+                        <div class="sprint-col">
+                            <div class="sprint-col__header">In Review</div>
+                            <div class="sprint-ticket sprint-ticket--review">PROJ-145<br><small>Null payload fix</small></div>
+                        </div>
+                        <div class="sprint-col">
+                            <div class="sprint-col__header">Done</div>
+                            <div class="sprint-ticket sprint-ticket--done">PROJ-100<br><small>Snowflake ID gen</small></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Commit Convention -->
+                <div class="workflow-card workflow-card--wide">
+                    <div class="workflow-card__title">💬 Commit Convention</div>
+                    <div class="commit-examples">
+                        <div class="commit-example">
+                            <code class="commit-msg"><span class="commit-type">feat</span>(<span class="commit-scope">validation</span>): add redis dedup check <span class="commit-ticket">[PROJ-123]</span></code>
+                        </div>
+                        <div class="commit-example">
+                            <code class="commit-msg"><span class="commit-type">fix</span>(<span class="commit-scope">xml-gen</span>): handle null payload in JAXB marshaller <span class="commit-ticket">[PROJ-145]</span></code>
+                        </div>
+                        <div class="commit-example">
+                            <code class="commit-msg"><span class="commit-type">chore</span>(<span class="commit-scope">ci</span>): add sonarqube quality gate <span class="commit-ticket">[PROJ-160]</span></code>
+                        </div>
+                    </div>
+                    <p class="workflow-card__note">Jenkins auto-transitions Jira ticket to "In Review" via commit ID</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MNC TOOLING ==================== -->
+        <section class="section" id="tools">
+            <div class="section__header">
+                <span class="section__number">08</span>
+                <h2 class="section__title">MNC Tooling Ecosystem</h2>
+                <p class="section__desc">Enterprise-grade tools across every layer</p>
+            </div>
+
+            <div class="tools-grid">
+                <div class="tool-card">
+                    <div class="tool-card__category">Source Control</div>
+                    <div class="tool-card__tools">GitHub Enterprise · Bitbucket · GitLab EE</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">CI/CD</div>
+                    <div class="tool-card__tools">Jenkins · GitHub Actions · Harness</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Artifact Registry</div>
+                    <div class="tool-card__tools">JFrog Artifactory · Nexus Repository</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">K8s Platform</div>
+                    <div class="tool-card__tools">EKS · GKE · OpenShift</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Service Mesh</div>
+                    <div class="tool-card__tools">Istio · Linkerd</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Observability</div>
+                    <div class="tool-card__tools">Grafana · Prometheus · Jaeger · ELK Stack</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Secret Management</div>
+                    <div class="tool-card__tools">HashiCorp Vault · AWS Secrets Manager</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">API Gateway</div>
+                    <div class="tool-card__tools">Kong · AWS API GW · Apigee</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Feature Flags</div>
+                    <div class="tool-card__tools">LaunchDarkly · Unleash</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Schema Registry</div>
+                    <div class="tool-card__tools">Confluent Schema Registry</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Code Quality</div>
+                    <div class="tool-card__tools">SonarQube</div>
+                </div>
+                <div class="tool-card">
+                    <div class="tool-card__category">Load Testing</div>
+                    <div class="tool-card__tools">k6 · Gatling · JMeter</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer__content">
+                <div class="footer__brand">◆ XML Pipeline Architecture — MNC-Grade System Design</div>
+                <div class="footer__meta">Spring Boot 3 · Kafka · Redis · MySQL · K8s · Jenkins</div>
+            </div>
+        </footer>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

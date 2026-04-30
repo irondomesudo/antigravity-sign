@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+  namespace: xml-pipeline
+  labels:
+    app: validation-service
+spec:
+  selector:
+    app: validation-service
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
+  type: ClusterIP

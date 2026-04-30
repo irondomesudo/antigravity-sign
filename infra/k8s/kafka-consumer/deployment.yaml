@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-consumer-service
+  namespace: xml-pipeline
+  labels:
+    app: kafka-consumer-service
+    tier: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: kafka-consumer-service
+  template:
+    metadata:
+      labels:
+        app: kafka-consumer-service
+    spec:
+      containers:
+        - name: kafka-consumer-service
+          image: pipeline/kafka-consumer-service:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: consumer-config
+            - secretRef:
+                name: pipeline-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 45
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: consumer-config
+  namespace: xml-pipeline
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/xml_pipeline"
+  SPRING_REDIS_HOST: "redis"
+  SPRING_REDIS_PORT: "6379"
+  KAFKA_TOPIC_XML_GENERATED: "xml-generated"
+  KAFKA_CONSUMER_GROUP_ID: "xml-consumer-group"
+  KAFKA_CONSUMER_CONCURRENCY: "5"

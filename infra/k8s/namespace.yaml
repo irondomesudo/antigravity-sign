@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: xml-pipeline
+  labels:
+    app.kubernetes.io/part-of: xml-pipeline
+    environment: production

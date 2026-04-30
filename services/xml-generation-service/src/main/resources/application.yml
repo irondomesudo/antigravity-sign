@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: xml-generation-service
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+# AWS S3
+aws:
+  s3:
+    bucket: ${AWS_S3_BUCKET:xml-storage-bucket}
+    endpoint: ${AWS_S3_ENDPOINT:}
+  region: ${AWS_REGION:us-east-1}
+
+# Kafka topic
+kafka:
+  topic:
+    xml-generated: xml-generated
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.pipeline: DEBUG
+    org.apache.kafka: WARN

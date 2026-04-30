@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XML Pipeline — Jira Sprint Board</title>
+  <meta name="description" content="Interactive Jira sprint board and project management dashboard for the XML Processing Pipeline." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       XML Pipeline Jira Board — Styles
+       ============================================================ */
+    :root {
+      --bg-0: #0a0a10;
+      --bg-1: #10101a;
+      --bg-2: #16162a;
+      --bg-3: #1e1e36;
+      --bg-card: rgba(22, 22, 42, 0.85);
+      --text-1: #eaeaf4;
+      --text-2: #a0a0c0;
+      --text-3: #6a6a8e;
+      --accent: #a78bfa;
+      --accent-2: #818cf8;
+      --blue: #60a5fa;
+      --cyan: #22d3ee;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --orange: #f97316;
+      --red: #ef4444;
+      --pink: #ec4899;
+      --border: rgba(255,255,255,0.06);
+      --border-hover: rgba(255,255,255,0.14);
+      --radius: 10px;
+      --radius-lg: 16px;
+      --font: 'Inter', -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-0);
+      color: var(--text-1);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---- Top Bar ---- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 10, 16, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar__left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .topbar__icon {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      color: #000;
+    }
+
+    .topbar__title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .topbar__key {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
+      background: var(--bg-2);
+      padding: 3px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .topbar__tabs {
+      display: flex;
+      gap: 2px;
+    }
+
+    .topbar__tab {
+      padding: 8px 16px;
+      background: none;
+      border: none;
+      color: var(--text-3);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 150ms;
+    }
+
+    .topbar__tab:hover { color: var(--text-2); background: var(--bg-2); }
+    .topbar__tab.active { color: var(--text-1); background: rgba(167, 139, 250, 0.12); }
+
+    /* ---- Sprint Header ---- */
+    .sprint-header {
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sprint-header__left h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .sprint-header__left p {
+      color: var(--text-3);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .sprint-header__stats {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .sprint-stat {
+      text-align: center;
+    }
+
+    .sprint-stat__value {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: var(--mono);
+    }
+
+    .sprint-stat__label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-3);
+    }
+
+    .sprint-stat__value.green { color: var(--green); }
+    .sprint-stat__value.blue { color: var(--blue); }
+    .sprint-stat__value.yellow { color: var(--yellow); }
+    .sprint-stat__value.accent { color: var(--accent); }
+
+    /* ---- Progress Bar ---- */
+    .progress-bar {
+      margin: 0 32px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .progress-bar__track {
+      height: 6px;
+      background: var(--bg-3);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .progress-bar__done {
+      background: var(--green);
+      height: 100%;
+      border-radius: 10px 0 0 10px;
+      transition: width 600ms ease;
+    }
+
+    .progress-bar__review {
+      background: var(--blue);
+      height: 100%;
+      transition: width 600ms ease;
+    }
+
+    .progress-bar__progress {
+      background: var(--yellow);
+      height: 100%;
+      transition: width 600ms ease;
+    }
+
+    .progress-bar__legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 6px;
+      font-size: 10px;
+      color: var(--text-3);
+    }
+
+    .progress-bar__legend span {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* ---- Kanban Board ---- */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      padding: 20px 32px;
+      min-height: calc(100vh - 200px);
+    }
+
+    .column {
+      background: rgba(16, 16, 26, 0.6);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .column__header {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 60px;
+      background: rgba(16, 16, 26, 0.95);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .column__title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .column__title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .column__count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-3);
+      background: var(--bg-3);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .column__body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* ---- Ticket Cards ---- */
+    .ticket {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      cursor: pointer;
+      transition: all 200ms ease;
+      position: relative;
+    }
+
+    .ticket:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+
+    .ticket__key {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--blue);
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ticket__key .type-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+    }
+
+    .type-epic { background: var(--accent); color: #000; }
+    .type-story { background: var(--green); color: #000; }
+    .type-task { background: var(--blue); color: #000; }
+    .type-subtask { background: var(--cyan); color: #000; }
+
+    .ticket__title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .ticket__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ticket__labels {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .ticket__label {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .label-react { background: rgba(96, 165, 250, 0.12); color: var(--blue); }
+    .label-spring { background: rgba(52, 211, 153, 0.12); color: var(--green); }
+    .label-kafka { background: rgba(249, 115, 22, 0.12); color: var(--orange); }
+    .label-redis { background: rgba(239, 68, 68, 0.12); color: var(--red); }
+    .label-mysql { background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
+    .label-s3 { background: rgba(251, 191, 36, 0.12); color: var(--yellow); }
+    .label-k8s { background: rgba(167, 139, 250, 0.12); color: var(--accent); }
+    .label-jenkins { background: rgba(236, 72, 153, 0.12); color: var(--pink); }
+    .label-testing { background: rgba(34, 211, 238, 0.12); color: var(--cyan); }
+
+    .ticket__points {
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+
+    .ticket__priority {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      font-size: 11px;
+    }
+
+    .ticket__subtasks {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ticket__subtask-bar {
+      flex: 1;
+      height: 3px;
+      background: var(--bg-3);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .ticket__subtask-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 4px;
+      transition: width 400ms ease;
+    }
+
+    /* ---- Backlog View ---- */
+    .backlog {
+      padding: 20px 32px;
+      display: none;
+    }
+
+    .backlog.active {
+      display: block;
+    }
+
+    .board.hidden {
+      display: none;
+    }
+
+    .backlog-epic {
+      margin-bottom: 24px;
+    }
+
+    .backlog-epic__header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 150ms;
+    }
+
+    .backlog-epic__header:hover {
+      border-color: var(--border-hover);
+    }
+
+    .backlog-epic__key {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .backlog-epic__title {
+      font-size: 14px;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .backlog-epic__badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: rgba(167, 139, 250, 0.12);
+      color: var(--accent);
+    }
+
+    .backlog-epic__body {
+      padding: 0 0 0 24px;
+      margin-top: 8px;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .backlog-ticket {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      transition: all 150ms;
+    }
+
+    .backlog-ticket:hover {
+      border-color: var(--border-hover);
+    }
+
+    .backlog-ticket__key {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--blue);
+      font-weight: 600;
+      min-width: 60px;
+    }
+
+    .backlog-ticket__title {
+      flex: 1;
+    }
+
+    .backlog-ticket__sprint {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-3);
+      color: var(--text-3);
+      font-weight: 600;
+    }
+
+    .backlog-ticket__status {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .status-done { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .status-todo { background: rgba(100, 100, 140, 0.15); color: var(--text-3); }
+
+    /* ---- Timeline View ---- */
+    .timeline {
+      padding: 20px 32px;
+      display: none;
+    }
+
+    .timeline.active {
+      display: block;
+    }
+
+    .timeline-sprint {
+      margin-bottom: 32px;
+    }
+
+    .timeline-sprint__header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .timeline-sprint__marker {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      color: #000;
+    }
+
+    .timeline-sprint__info h3 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .timeline-sprint__info p {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    .timeline-sprint__bar {
+      height: 48px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .timeline-chip {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+    }
+
+    .timeline-connector {
+      width: 2px;
+      height: 32px;
+      background: var(--border);
+      margin-left: 19px;
+    }
+
+    /* ---- Footer ---- */
+    .board-footer {
+      padding: 20px 32px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    @media (max-width: 1200px) {
+      .board { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 800px) {
+      .board { grid-template-columns: 1fr; }
+      .topbar { padding: 12px 16px; }
+      .sprint-header { padding: 16px; flex-direction: column; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <div class="topbar__icon">XML</div>
+      <span class="topbar__title">XML Processing Platform</span>
+      <span class="topbar__key">Project: XML</span>
+    </div>
+    <nav class="topbar__tabs">
+      <button class="topbar__tab active" onclick="showView('board')">🗂️ Board</button>
+      <button class="topbar__tab" onclick="showView('backlog')">📋 Backlog</button>
+      <button class="topbar__tab" onclick="showView('timeline')">📅 Timeline</button>
+    </nav>
+  </header>
+
+  <!-- Sprint Header -->
+  <section class="sprint-header">
+    <div class="sprint-header__left">
+      <h2 id="sprint-title">Sprint 1 — Foundation</h2>
+      <p id="sprint-dates">Week 1–2 · Project setup, React shell, Validation, Redis, MySQL</p>
+    </div>
+    <div class="sprint-header__stats">
+      <div class="sprint-stat">
+        <div class="sprint-stat__value accent" id="stat-total">33</div>
+        <div class="sprint-stat__label">Points</div>
+      </div>
+      <div class="sprint-stat">
+        <div class="sprint-stat__value green" id="stat-done">4</div>
+        <div class="sprint-stat__label">Done</div>
+      </div>
+      <div class="sprint-stat">
+        <div class="sprint-stat__value blue" id="stat-review">0</div>
+        <div class="sprint-stat__label">Review</div>
+      </div>
+      <div class="sprint-stat">
+        <div class="sprint-stat__value yellow" id="stat-progress">0</div>
+        <div class="sprint-stat__label">In Progress</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress Bar -->
+  <div class="progress-bar">
+    <div class="progress-bar__track">
+      <div class="progress-bar__done" id="progress-done" style="width: 12%"></div>
+      <div class="progress-bar__review" id="progress-review" style="width: 0%"></div>
+      <div class="progress-bar__progress" id="progress-wip" style="width: 0%"></div>
+    </div>
+    <div class="progress-bar__legend">
+      <span><div class="legend-dot" style="background:var(--green)"></div> Done</span>
+      <span><div class="legend-dot" style="background:var(--blue)"></div> Code Review</span>
+      <span><div class="legend-dot" style="background:var(--yellow)"></div> In Progress</span>
+      <span><div class="legend-dot" style="background:var(--bg-3)"></div> To Do</span>
+    </div>
+  </div>
+
+  <!-- Kanban Board -->
+  <div class="board" id="board-view">
+    <!-- Column: To Do -->
+    <div class="column">
+      <div class="column__header">
+        <span class="column__title">
+          <div class="dot" style="background:var(--text-3)"></div> To Do
+        </span>
+        <span class="column__count">8</span>
+      </div>
+      <div class="column__body">
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-story">S</span> XML-101</div>
+          <div class="ticket__priority">🔴</div>
+          <div class="ticket__title">Create React app shell, routing, form page, API client</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-react">react</span>
+            </div>
+            <span class="ticket__points">5</span>
+          </div>
+          <div class="ticket__subtasks">
+            <span>0/5 subtasks</span>
+            <div class="ticket__subtask-bar"><div class="ticket__subtask-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-story">S</span> XML-102</div>
+          <div class="ticket__priority">🟡</div>
+          <div class="ticket__title">Build input validation UI and error states</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-react">react</span>
+            </div>
+            <span class="ticket__points">3</span>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-story">S</span> XML-103</div>
+          <div class="ticket__priority">🟡</div>
+          <div class="ticket__title">Integrate frontend with API Gateway</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-react">react</span>
+            </div>
+            <span class="ticket__points">3</span>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-story">S</span> XML-111</div>
+          <div class="ticket__priority">🔴</div>
+          <div class="ticket__title">Create Validation Service in Spring Boot</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-spring">spring</span>
+              <span class="ticket__label label-redis">redis</span>
+            </div>
+            <span class="ticket__points">8</span>
+          </div>
+          <div class="ticket__subtasks">
+            <span>0/7 subtasks</span>
+            <div class="ticket__subtask-bar"><div class="ticket__subtask-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-112</div>
+          <div class="ticket__priority">🔴</div>
+          <div class="ticket__title">Add request schema validation and error handling</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-spring">spring</span>
+            </div>
+            <span class="ticket__points">3</span>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-113</div>
+          <div class="ticket__priority">🔴</div>
+          <div class="ticket__title">Add Redis dedup lookup using SETNX</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-redis">redis</span>
+            </div>
+            <span class="ticket__points">5</span>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-story">S</span> XML-151</div>
+          <div class="ticket__priority">🔴</div>
+          <div class="ticket__title">Create MySQL schema and migration scripts</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-mysql">mysql</span>
+            </div>
+            <span class="ticket__points">5</span>
+          </div>
+          <div class="ticket__subtasks">
+            <span>0/4 subtasks</span>
+            <div class="ticket__subtask-bar"><div class="ticket__subtask-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="ticket">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-114</div>
+          <div class="ticket__priority">🟡</div>
+          <div class="ticket__title">Expose validation status endpoint</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels">
+              <span class="ticket__label label-spring">spring</span>
+            </div>
+            <span class="ticket__points">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Column: In Progress -->
+    <div class="column">
+      <div class="column__header">
+        <span class="column__title">
+          <div class="dot" style="background:var(--yellow)"></div> In Progress
+        </span>
+        <span class="column__count">0</span>
+      </div>
+      <div class="column__body">
+        <!-- Empty state -->
+        <div style="text-align:center; padding:24px; color:var(--text-3); font-size:13px;">
+          <div style="font-size:28px; margin-bottom:8px;">📝</div>
+          Drag tickets here to start work
+        </div>
+      </div>
+    </div>
+
+    <!-- Column: Code Review -->
+    <div class="column">
+      <div class="column__header">
+        <span class="column__title">
+          <div class="dot" style="background:var(--blue)"></div> Code Review
+        </span>
+        <span class="column__count">0</span>
+      </div>
+      <div class="column__body">
+        <div style="text-align:center; padding:24px; color:var(--text-3); font-size:13px;">
+          <div style="font-size:28px; margin-bottom:8px;">👀</div>
+          PRs awaiting review
+        </div>
+      </div>
+    </div>
+
+    <!-- Column: QA -->
+    <div class="column">
+      <div class="column__header">
+        <span class="column__title">
+          <div class="dot" style="background:var(--orange)"></div> QA
+        </span>
+        <span class="column__count">0</span>
+      </div>
+      <div class="column__body">
+        <div style="text-align:center; padding:24px; color:var(--text-3); font-size:13px;">
+          <div style="font-size:28px; margin-bottom:8px;">🧪</div>
+          Testing in progress
+        </div>
+      </div>
+    </div>
+
+    <!-- Column: Done -->
+    <div class="column">
+      <div class="column__header">
+        <span class="column__title">
+          <div class="dot" style="background:var(--green)"></div> Done
+        </span>
+        <span class="column__count">4</span>
+      </div>
+      <div class="column__body">
+        <div class="ticket" style="opacity:0.65">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-001</div>
+          <div class="ticket__title">Create Jira project and configure board</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels"></div>
+            <span class="ticket__points">1</span>
+          </div>
+        </div>
+        <div class="ticket" style="opacity:0.65">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-002</div>
+          <div class="ticket__title">Create Git repo and branching strategy</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels"></div>
+            <span class="ticket__points">2</span>
+          </div>
+        </div>
+        <div class="ticket" style="opacity:0.65">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-003</div>
+          <div class="ticket__title">Define system architecture and HLD</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels"></div>
+            <span class="ticket__points">3</span>
+          </div>
+        </div>
+        <div class="ticket" style="opacity:0.65">
+          <div class="ticket__key"><span class="type-icon type-task">T</span> XML-004</div>
+          <div class="ticket__title">Create initial backlog and sprint plan</div>
+          <div class="ticket__footer">
+            <div class="ticket__labels"></div>
+            <span class="ticket__points">2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backlog View -->
+  <div class="backlog" id="backlog-view">
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-1</span>
+        <span class="backlog-epic__title">Frontend Setup (React)</span>
+        <span class="backlog-epic__badge">11 pts · Sprint 1–2</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-101</span><span class="backlog-ticket__title">Create React app shell, routing, form page, API client</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-102</span><span class="backlog-ticket__title">Build input validation UI and error states</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-103</span><span class="backlog-ticket__title">Integrate frontend with API Gateway</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-2</span>
+        <span class="backlog-epic__title">API Gateway & Validation Service</span>
+        <span class="backlog-epic__badge">13 pts · Sprint 1</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-111</span><span class="backlog-ticket__title">Create Validation Service in Spring Boot</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-112</span><span class="backlog-ticket__title">Add request schema validation and error handling</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-114</span><span class="backlog-ticket__title">Expose validation status endpoint</span><span class="backlog-ticket__sprint">Sprint 1</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-3</span>
+        <span class="backlog-epic__title">ID Generation Service</span>
+        <span class="backlog-epic__badge">11 pts · Sprint 2</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-121</span><span class="backlog-ticket__title">Build Snowflake-style ID generation service</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-122</span><span class="backlog-ticket__title">Add service-level tests for ID uniqueness and concurrency</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-4</span>
+        <span class="backlog-epic__title">XML Generation Service</span>
+        <span class="backlog-epic__badge">16 pts · Sprint 2</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-131</span><span class="backlog-ticket__title">Build XML generation service</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-132</span><span class="backlog-ticket__title">Add JAXB mapping and XML versioning</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-133</span><span class="backlog-ticket__title">Upload XML to S3 bucket</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-134</span><span class="backlog-ticket__title">Publish generated event to Kafka topic</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-5</span>
+        <span class="backlog-epic__title">Kafka Integration</span>
+        <span class="backlog-epic__badge">8 pts · Sprint 2–3</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-141</span><span class="backlog-ticket__title">Set up Kafka topics, partitions, retention</span><span class="backlog-ticket__sprint">Sprint 2</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-6</span>
+        <span class="backlog-epic__title">Consumer & Persistence</span>
+        <span class="backlog-epic__badge">13 pts · Sprint 3</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-142</span><span class="backlog-ticket__title">Build consumer service and idempotent processing</span><span class="backlog-ticket__sprint">Sprint 3</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-143</span><span class="backlog-ticket__title">Persist request and XML metadata to MySQL</span><span class="backlog-ticket__sprint">Sprint 3</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-10</span>
+        <span class="backlog-epic__title">Kubernetes Deployment</span>
+        <span class="backlog-epic__badge">18 pts · Sprint 4</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-161</span><span class="backlog-ticket__title">Containerize all services with Docker</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-162</span><span class="backlog-ticket__title">Write Kubernetes manifests</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-163</span><span class="backlog-ticket__title">Deploy dev environment on Kubernetes</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-164</span><span class="backlog-ticket__title">Add Ingress and configs</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-11</span>
+        <span class="backlog-epic__title">Jenkins CI/CD</span>
+        <span class="backlog-epic__badge">12 pts · Sprint 4</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-171</span><span class="backlog-ticket__title">Create Jenkins pipeline</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-172</span><span class="backlog-ticket__title">Add artifact versioning</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-173</span><span class="backlog-ticket__title">Add SonarQube quality gate</span><span class="backlog-ticket__sprint">Sprint 4</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+    <div class="backlog-epic">
+      <div class="backlog-epic__header">
+        <span class="backlog-epic__key">XML-EPIC-12</span>
+        <span class="backlog-epic__title">Testing, Observability & Hardening</span>
+        <span class="backlog-epic__badge">21 pts · Sprint 5</span>
+      </div>
+      <div class="backlog-epic__body">
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-181</span><span class="backlog-ticket__title">Write unit tests</span><span class="backlog-ticket__sprint">Sprint 5</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-182</span><span class="backlog-ticket__title">Write integration tests with Testcontainers</span><span class="backlog-ticket__sprint">Sprint 5</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-183</span><span class="backlog-ticket__title">Write load tests with k6</span><span class="backlog-ticket__sprint">Sprint 5</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-184</span><span class="backlog-ticket__title">Add Prometheus and Grafana</span><span class="backlog-ticket__sprint">Sprint 5</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+        <div class="backlog-ticket"><span class="backlog-ticket__key">XML-185</span><span class="backlog-ticket__title">Add centralized logging</span><span class="backlog-ticket__sprint">Sprint 5</span><span class="backlog-ticket__status status-todo">To Do</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline View -->
+  <div class="timeline" id="timeline-view">
+    <div class="timeline-sprint">
+      <div class="timeline-sprint__header">
+        <div class="timeline-sprint__marker">1</div>
+        <div class="timeline-sprint__info">
+          <h3>Sprint 1 — Foundation</h3>
+          <p>Week 1–2 · 33 points · 8 tickets</p>
+        </div>
+      </div>
+      <div class="timeline-sprint__bar">
+        <span class="timeline-chip" style="background:rgba(96,165,250,0.12); color:var(--blue)">React Shell</span>
+        <span class="timeline-chip" style="background:rgba(52,211,153,0.12); color:var(--green)">Validation Svc</span>
+        <span class="timeline-chip" style="background:rgba(239,68,68,0.12); color:var(--red)">Redis SETNX</span>
+        <span class="timeline-chip" style="background:rgba(34,211,238,0.12); color:var(--cyan)">MySQL Schema</span>
+      </div>
+    </div>
+    <div class="timeline-connector"></div>
+    <div class="timeline-sprint">
+      <div class="timeline-sprint__header">
+        <div class="timeline-sprint__marker">2</div>
+        <div class="timeline-sprint__info">
+          <h3>Sprint 2 — Core Services</h3>
+          <p>Week 3–4 · 35 points · 7 tickets</p>
+        </div>
+      </div>
+      <div class="timeline-sprint__bar">
+        <span class="timeline-chip" style="background:rgba(52,211,153,0.12); color:var(--green)">ID Gen (Snowflake)</span>
+        <span class="timeline-chip" style="background:rgba(251,191,36,0.12); color:var(--yellow)">XML Gen + JAXB</span>
+        <span class="timeline-chip" style="background:rgba(251,191,36,0.12); color:var(--yellow)">S3 Upload</span>
+        <span class="timeline-chip" style="background:rgba(249,115,22,0.12); color:var(--orange)">Kafka Producer</span>
+      </div>
+    </div>
+    <div class="timeline-connector"></div>
+    <div class="timeline-sprint">
+      <div class="timeline-sprint__header">
+        <div class="timeline-sprint__marker">3</div>
+        <div class="timeline-sprint__info">
+          <h3>Sprint 3 — End-to-End Flow</h3>
+          <p>Week 5–6 · 13 points · 2 tickets</p>
+        </div>
+      </div>
+      <div class="timeline-sprint__bar">
+        <span class="timeline-chip" style="background:rgba(249,115,22,0.12); color:var(--orange)">Kafka Consumer</span>
+        <span class="timeline-chip" style="background:rgba(34,211,238,0.12); color:var(--cyan)">MySQL Persist</span>
+        <span class="timeline-chip" style="background:rgba(239,68,68,0.12); color:var(--red)">Idempotent</span>
+        <span class="timeline-chip" style="background:rgba(167,139,250,0.12); color:var(--accent)">E2E Flow</span>
+      </div>
+    </div>
+    <div class="timeline-connector"></div>
+    <div class="timeline-sprint">
+      <div class="timeline-sprint__header">
+        <div class="timeline-sprint__marker">4</div>
+        <div class="timeline-sprint__info">
+          <h3>Sprint 4 — Infrastructure & DevOps</h3>
+          <p>Week 7–8 · 30 points · 7 tickets</p>
+        </div>
+      </div>
+      <div class="timeline-sprint__bar">
+        <span class="timeline-chip" style="background:rgba(167,139,250,0.12); color:var(--accent)">Docker</span>
+        <span class="timeline-chip" style="background:rgba(167,139,250,0.12); color:var(--accent)">Kubernetes</span>
+        <span class="timeline-chip" style="background:rgba(236,72,153,0.12); color:var(--pink)">Jenkins 9-stage</span>
+        <span class="timeline-chip" style="background:rgba(236,72,153,0.12); color:var(--pink)">SonarQube</span>
+      </div>
+    </div>
+    <div class="timeline-connector"></div>
+    <div class="timeline-sprint">
+      <div class="timeline-sprint__header">
+        <div class="timeline-sprint__marker">5</div>
+        <div class="timeline-sprint__info">
+          <h3>Sprint 5 — Testing & Hardening</h3>
+          <p>Week 9–10 · 21 points · 5 tickets</p>
+        </div>
+      </div>
+      <div class="timeline-sprint__bar">
+        <span class="timeline-chip" style="background:rgba(34,211,238,0.12); color:var(--cyan)">Unit Tests</span>
+        <span class="timeline-chip" style="background:rgba(34,211,238,0.12); color:var(--cyan)">Testcontainers</span>
+        <span class="timeline-chip" style="background:rgba(34,211,238,0.12); color:var(--cyan)">k6 Load</span>
+        <span class="timeline-chip" style="background:rgba(52,211,153,0.12); color:var(--green)">Prometheus</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="board-footer">
+    ◆ XML Processing Platform · Scrum Board · 5 Sprints · 132 Story Points · 29 Tickets
+  </footer>
+
+  <script>
+    function showView(view) {
+      const tabs = document.querySelectorAll('.topbar__tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+
+      document.getElementById('board-view').classList.toggle('hidden', view !== 'board');
+      document.getElementById('backlog-view').classList.toggle('active', view === 'backlog');
+      document.getElementById('timeline-view').classList.toggle('active', view === 'timeline');
+    }
+  </script>
+</body>
+</html>
