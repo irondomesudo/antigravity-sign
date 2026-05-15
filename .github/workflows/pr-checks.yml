@@ -80,10 +80,11 @@ jobs:
           check_name: "Unit Test Results"
           comment_mode: "always"
 
-  # ── SonarQube Analysis ─────────────────────────────────────
+  # ── SonarQube Analysis (skipped if SONAR_TOKEN not set) ────
   sonarqube:
     needs: unit-tests
     runs-on: ubuntu-latest
+    if: ${{ secrets.SONAR_TOKEN != '' }}
     name: "🔍 SonarQube"
     steps:
       - uses: actions/checkout@v4
@@ -162,7 +163,7 @@ jobs:
             | Unit Tests | ${icon(testResult)} ${testResult} |
             | SonarQube | ${icon(sonarResult)} ${sonarResult} |
             
-            ${testResult === 'success' && sonarResult === 'success' 
+            ${testResult === 'success' && (sonarResult === 'success' || sonarResult === 'skipped')
               ? '### ✅ All checks passed — ready to merge!'
               : '### ⚠️ Some checks need attention before merging.'}
             
