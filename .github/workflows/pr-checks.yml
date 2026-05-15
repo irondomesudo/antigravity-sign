@@ -1,0 +1,194 @@
+# ============================================================
+# PR Checks — Runs on every PR before merge
+# Unit Tests + JaCoCo Coverage + SonarQube Analysis
+# ============================================================
+
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened]
+
+env:
+  JAVA_VERSION: '17'
+  SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+jobs:
+  # ── Unit Tests + Coverage (parallel per service) ───────────
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - { name: validation-service, path: services/validation-service, module: validation-service }
+          - { name: id-generation-service, path: services/id-generation-service, module: id-generation-service }
+          - { name: xml-generation-service, path: services/xml-generation-service, module: xml-generation-service }
+          - { name: kafka-consumer-service, path: services/kafka-consumer-service, module: kafka-consumer-service }
+    name: "🧪 ${{ matrix.service.name }}"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for SonarQube
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run tests with coverage
+        working-directory: ${{ matrix.service.path }}
+        run: mvn verify -B --no-transfer-progress
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.service.name }}
+          path: ${{ matrix.service.path }}/target/surefire-reports/
+          retention-days: 7
+
+      - name: Upload JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service.name }}
+          path: ${{ matrix.service.path }}/target/site/jacoco/
+          retention-days: 7
+
+  # ── Test Results Summary ───────────────────────────────────
+  test-summary:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    if: always()
+    name: "📊 Test Summary"
+    steps:
+      - name: Download all test results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-*
+          path: test-results
+
+      - name: Publish test results
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        if: always()
+        with:
+          files: test-results/**/TEST-*.xml
+          check_name: "Unit Test Results"
+          comment_mode: "always"
+
+  # ── SonarQube Analysis ─────────────────────────────────────
+  sonarqube:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    name: "🔍 SonarQube"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build all services with coverage
+        run: |
+          for svc in validation-service id-generation-service xml-generation-service kafka-consumer-service; do
+            echo "━━━ Building $svc ━━━"
+            cd services/$svc
+            mvn verify -B --no-transfer-progress || true
+            cd ../..
+          done
+
+      - name: Download coverage artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-reports
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          projectBaseDir: .
+          args: >
+            -Dsonar.projectKey=xml-pipeline
+            -Dsonar.projectName=XML Pipeline
+            -Dsonar.java.source=17
+            -Dsonar.sources=services/validation-service/src/main/java,services/id-generation-service/src/main/java,services/xml-generation-service/src/main/java,services/kafka-consumer-service/src/main/java
+            -Dsonar.tests=services/validation-service/src/test/java,services/id-generation-service/src/test/java,services/xml-generation-service/src/test/java,services/kafka-consumer-service/src/test/java
+            -Dsonar.java.binaries=services/validation-service/target/classes,services/id-generation-service/target/classes,services/xml-generation-service/target/classes,services/kafka-consumer-service/target/classes
+            -Dsonar.coverage.jacoco.xmlReportPaths=services/*/target/site/jacoco/jacoco.xml
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.pullrequest.key=${{ github.event.pull_request.number }}
+            -Dsonar.pullrequest.branch=${{ github.head_ref }}
+            -Dsonar.pullrequest.base=${{ github.base_ref }}
+
+      - name: SonarQube Quality Gate
+        uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  # ── PR Status Comment ──────────────────────────────────────
+  pr-status:
+    needs: [unit-tests, sonarqube]
+    runs-on: ubuntu-latest
+    if: always()
+    name: "💬 PR Status"
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Post PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const testResult = '${{ needs.unit-tests.result }}';
+            const sonarResult = '${{ needs.sonarqube.result }}';
+            const icon = (r) => r === 'success' ? '✅' : r === 'skipped' ? '⏭️' : '❌';
+            
+            const body = `## 🔬 PR Quality Gate Results
+            
+            | Check | Status |
+            |-------|--------|
+            | Unit Tests | ${icon(testResult)} ${testResult} |
+            | SonarQube | ${icon(sonarResult)} ${sonarResult} |
+            
+            ${testResult === 'success' && sonarResult === 'success' 
+              ? '### ✅ All checks passed — ready to merge!'
+              : '### ⚠️ Some checks need attention before merging.'}
+            
+            ---
+            *Automated by GitHub Actions · Sign XML Pipeline*`;
+            
+            // Find existing comment to update
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body.includes('PR Quality Gate Results'));
+            
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
